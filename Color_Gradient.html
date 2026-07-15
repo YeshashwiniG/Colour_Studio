@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🎨 Color Studio</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #111;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    header {
+      padding: 20px;
+      font-size: 2rem;
+      font-weight: bold;
+      background: linear-gradient(90deg, #ff6b6b, #feca57, #1dd1a1, #5f27cd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .controls {
+      display: flex;
+      gap: 15px;
+      margin: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    select, input, button {
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button {
+      background: #444;
+      color: #eee;
+      transition: transform 0.2s ease, background 0.3s;
+    }
+    button:hover { transform: scale(1.1); background: #666; }
+
+    .palette, .gradient {
+      display: flex;
+      margin: 20px;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .color-box {
+      width: 100px;
+      height: 100px;
+      border-radius: 8px;
+      position: relative;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(0,0,0,0.5);
+      transition: transform 0.2s ease;
+    }
+    .color-box:hover { transform: scale(1.05); }
+
+    .color-code {
+      position: absolute;
+      bottom: 5px;
+      left: 5px;
+      font-size: 0.7rem;
+      background: rgba(0,0,0,0.5);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .gradient-box {
+      width: 300px;
+      height: 120px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.6);
+    }
+
+    .favorites {
+      margin-top: 30px;
+      width: 90%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .fav-item {
+      width: 80px;
+      height: 80px;
+      border-radius: 6px;
+      box-shadow: 0 0 6px rgba(255,255,255,0.4);
+    }
+
+    .dark-mode {
+      background: #eee;
+      color: #111;
+    }
+
+    /* Toast Notification */
+    #toast {
+      visibility: hidden;
+      min-width: 200px;
+      background: #333;
+      color: #fff;
+      text-align: center;
+      border-radius: 6px;
+      padding: 10px;
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1;
+      transition: opacity 0.5s ease;
+      opacity: 0;
+    }
+    #toast.show {
+      visibility: visible;
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <header>🎨 Color Studio</header>
+
+  <div class="controls">
+    <label>Colors: <input type="number" id="colorCount" value="6" min="3" max="12"></label>
+    <label>Mode: 
+      <select id="paletteMode">
+        <option value="random">Random</option>
+        <option value="complementary">Complementary</option>
+        <option value="analogous">Analogous</option>
+        <option value="triadic">Triadic</option>
+      </select>
+    </label>
+    <label>Mood:
+      <select id="colorMood">
+        <option value="any">Any</option>
+        <option value="warm">Warm</option>
+        <option value="cool">Cool</option>
+        <option value="pastel">Pastel</option>
+        <option value="vibrant">Vibrant</option>
+      </select>
+    </label>
+    <button onclick="generatePalette()">Generate Palette</button>
+    <button onclick="generateGradient()">Gradient</button>
+    <button onclick="randomColors()">Random</button>
+    <button onclick="toggleDarkMode()">Dark Mode</button>
+  </div>
+
+  <div class="palette" id="palette"></div>
+  <div class="gradient" id="gradient"></div>
+
+  <h3>⭐ Favorites</h3>
+  <div class="favorites" id="favorites"></div>
+
+  <div id="toast"></div>
+
+  <script>
+    const paletteDiv = document.getElementById('palette');
+    const gradientDiv = document.getElementById('gradient');
+    const favoritesDiv = document.getElementById('favorites');
+    const toast = document.getElementById('toast');
+
+    // Load persisted settings
+    window.onload = () => {
+      if(localStorage.getItem('darkMode')==='true') document.body.classList.add('dark-mode');
+      favoritesDiv.innerHTML = localStorage.getItem('favorites') || '';
+    };
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.className = "show";
+      setTimeout(()=>toast.className=toast.className.replace("show",""),2000);
+    }
+
+    function randomColor(mood="any") {
+      let r = Math.floor(Math.random()*256);
+      let g = Math.floor(Math.random()*256);
+      let b = Math.floor(Math.random()*256);
+
+      if(mood==="warm"){ r=200+Math.floor(Math.random()*55); g=Math.floor(Math.random()*150); b=Math.floor(Math.random()*100); }
+      if(mood==="cool"){ r=Math.floor(Math.random()*100); g=150+Math.floor(Math.random()*105); b=150+Math.floor(Math.random()*105); }
+      if(mood==="pastel"){ r=200+Math.floor(Math.random()*55); g=200+Math.floor(Math.random()*55); b=200+Math.floor(Math.random()*55); }
+      if(mood==="vibrant"){ r=Math.floor(Math.random()*256); g=Math.floor(Math.random()*256); b=Math.floor(Math.random()*256); }
+
+      return rgbToHex(r,g,b);
+    }
+
+    function rgbToHex(r,g,b){
+      return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+    }
+
+    function hexToRGB(hex){
+      let r=parseInt(hex.substr(1,2),16);
+      let g=parseInt(hex.substr(3,2),16);
+      let b=parseInt(hex.substr(5,2),16);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function generatePalette() {
+      paletteDiv.innerHTML = '';
+      const count = document.getElementById('colorCount').value;
+      const mode = document.getElementById('paletteMode').value;
+      const mood = document.getElementById('colorMood').value;
+
+      let colors = [];
+      if(mode==="random"){
+        for(let i=0;i<count;i++) colors.push(randomColor(mood));
+      } else {
+        let base = randomColor(mood);
+        colors.push(base);
+        while(colors.length<count) colors.push(randomColor(mood));
+      }
+
+      colors.forEach(color=>{
+        const box=document.createElement('div');
+        box.className='color-box';
+        box.style.background=color;
+        box.innerHTML=`<div class="color-code">${color}<br>${hexToRGB(color)}</div>`;
+        box.onclick=()=>{copyCode(color);};
+        paletteDiv.appendChild(box);
+      });
+    }
+
+    function generateGradient() {
+      gradientDiv.innerHTML = '';
+      const c1 = randomColor();
+      const c2 = randomColor();
+      const grad = document.createElement('div');
+      grad.className = 'gradient-box';
+      grad.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+      grad.onclick = () => saveFavorite(`<div class="fav-item" style="background:${grad.style.background}"></div>`);
+      gradientDiv.appendChild(grad);
+    }
+
+    function randomColors() {
+      generatePalette();
+      generateGradient();
+    }
+
+    function copyCode(code) {
+      navigator.clipboard.writeText(code);
+      showToast(`Copied: ${code}`);
+    }
+
+    function saveFavorite(html) {
+      favoritesDiv.innerHTML += html;
+      localStorage.setItem('favorites', favoritesDiv.innerHTML);
+      showToast("Saved to Favorites!");
+    }
+
+    function toggleDarkMode() {
+  document.body.classList.toggle('dark-mode');
+  // persist dark mode state
+  localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+  showToast("Dark mode toggled!");
+}
+</script>
+</body>
+</html>
